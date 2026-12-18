@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>FormaPlus - MCP 3D Studio</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Arial,sans-serif; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; background:#1e1e1e; color:#ddd; }
+  /* ---------- top menubar ---------- */
+  #menubar { height:30px; background:#242424; display:flex; align-items:center; gap:2px; padding:0 6px; border-bottom:1px solid #111; font-size:12px; }
+  #menubar .mi { padding:5px 8px; border-radius:4px; cursor:pointer; color:#bbb; }
+  #menubar .mi:hover { background:#3a3a3a; color:#fff; }
+  #menubar .brand { font-weight:bold; color:#4a9eff; margin:0 6px; }
+  #mcplight { width:9px; height:9px; border-radius:50%; background:#e33; margin-left:auto; box-shadow:0 0 6px #e33; }
+  #mcplight.on { background:#3f5; box-shadow:0 0 8px #3f5; }
+  /* ---------- tab + toolbar ---------- */
+  #tabbar { height:32px; background:#2a2a2a; display:flex; align-items:flex-end; gap:2px; padding:0 6px; border-bottom:1px solid #111; }
+  .tab { padding:6px 14px; font-size:12px; background:#242424; color:#999; border:1px solid #161616; border-bottom:none; border-radius:6px 6px 0 0; cursor:pointer; }
+  .tab.on { background:#3a3a3a; color:#fff; font-weight:bold; }
+  #toolbar { min-height:38px; background:#3a3a3a; display:flex; align-items:center; gap:4px; padding:4px 6px; border-bottom:1px solid #161616; flex-wrap:wrap; }
+  .tbtn { background:#2e2e2e; color:#ccc; border:1px solid #1a1a1a; border-radius:6px; width:34px; height:30px; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .tbtn.on { background:#3d7be0; color:#fff; }
+  .tbtn:hover { background:#4a4a4a; }
+  .tsep { width:1px; height:22px; background:#222; margin:0 3px; }
+  /* ---------- layout ---------- */
+  #main { display:flex; height:calc(100% - 100px); }
+  #left { width:250px; background:#262626; border-right:1px solid #111; overflow-y:auto; font-size:12px; }
+  #left h4 { padding:8px 10px 4px; color:#4a9eff; font-size:11px; text-transform:uppercase; }
+  .panel-sec { padding:4px 10px 10px; border-bottom:1px solid #1a1a1a; }
+  .panel-sec input { width:100%; background:#1a1a1a; border:1px solid #333; color:#ddd; border-radius:4px; padding:6px; font-size:11px; margin-bottom:6px; }
+  .pbtn { background:#333; color:#ddd; border:1px solid #1a1a1a; border-radius:5px; padding:5px 8px; font-size:11px; cursor:pointer; margin:2px 2px 2px 0; }
+  .pbtn:hover { background:#444; }
+  .pbtn.primary { background:#2f5d2f; }
+  .pbtn.primary:hover { background:#3a753a; }
+  .tool-item { padding:4px 6px; background:#1f1f1f; border:1px solid #2c2c2c; border-radius:4px; margin:3px 0; font-family:monospace; font-size:11px; color:#9fd49f; }
+  #viewport { flex:1; position:relative; overflow:hidden; touch-action:none; }
+  #viewport canvas { display:block; }
+  /* ---------- status bar ---------- */
+  #statusbar { height:26px; background:#242424; border-top:1px solid #111; display:flex; align-items:center; gap:14px; padding:0 10px; font-size:11px; color:#999; }
+  #statusbar .mcplive { color:#e33; font-weight:bold; }
+  #statusbar .mcplive.on { color:#3f5; }
+  /* ---------- context menu ---------- */
+  #ctx { position:fixed; display:none; background:#2c2c2c; border:1px solid #111; border-radius:6px; min-width:170px; z-index:50; box-shadow:0 6px 18px rgba(0,0,0,.5); font-size:12px; overflow:hidden; }
+  #ctx div { padding:7px 12px; cursor:pointer; color:#ddd; }
+  #ctx div:hover { background:#3d7be0; color:#fff; }
+  /* ---------- toasts & overlay ---------- */
+  #toasts { position:fixed; bottom:36px; left:50%; transform:translateX(-50%); z-index:60; display:flex; flex-direction:column; gap:6px; align-items:center; }
+  .toast { background:rgba(20,20,20,.92); border:1px solid #444; padding:8px 14px; border-radius:6px; font-size:12px; animation:tin .25s ease; }
+  @keyframes tin { from { opacity:0; transform:translateY(8px);} to { opacity:1; } }
+  #export-overlay { position:fixed; inset:0; background:rgba(0,0,0,.75); display:none; align-items:center; justify-content:center; z-index:70; }
+  #export-box { background:#262626; border:1px solid #111; border-radius:10px; padding:26px 40px; text-align:center; width:300px; }
+  #export-box .big { font-size:18px; margin:10px 0 4px; }
+  #export-box .sub { color:#888; font-size:12px; margin-bottom:14px; }
+  #export-bar-bg { height:8px; background:#111; border-radius:4px; overflow:hidden; }
+  #export-bar { height:100%; width:0%; background:#4a7dff; transition:width .15s; }
+  #export-check { display:none; }
+  #export-done { display:none; margin-top:14px; background:#333; border:1px solid #555; padding:6px 14px; border-radius:6px; color:#ddd; font-size:12px; cursor:pointer; }
+  .confetti { position:fixed; width:8px; height:8px; z-index:80; top:-10px; animation:fall linear forwards; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(720deg); opacity:.7; } }
+  @media (max-width:700px){ #left { width:200px; } }
+</style>
+</head>
+<body>
+
+<div id="menubar">
+  <span class="brand">FormaPlus</span>
+  <span class="mi">View</span><span class="mi">Window</span><span class="mi">Help</span>
+  <span class="mi">Terms</span><span class="mi">FormaPlus</span>
+  <span id="mcplight"></span>
+</div>
+
+<div id="tabbar">
+  <span class="tab on">Home</span><span class="tab">Explorer</span><span class="tab">Support</span><span class="tab">Players</span>
+</div>
+
+<div id="toolbar">
+  <button class="tbtn" title="Undo" onclick="undo()">↺</button>
+  <button class="tbtn" title="Redo" onclick="redo()">↻</button>
+  <button class="tbtn" title="Save" onclick="exportScene()">💾</button>
+  <button class="tbtn" title="Home" onclick="resetCam()">🏠</button>
+  <span class="tsep"></span>
+  <button class="tbtn mode on" data-m="select" title="Select">▢</button>
+  <button class="tbtn mode" data-m="move" title="Move">✥</button>
+  <button class="tbtn mode" data-m="scale" title="Scale">⤢</button>
+  <button class="tbtn mode" data-m="rotate" title="Rotate">⟳</button>
+  <button class="tbtn" title="Xform">✚</button>
+  <button class="tbtn" title="Box select">⬚</button>
+  <span class="tsep"></span>
+  <button class="tbtn" id="snapbtn" title="Snap">🧲</button>
+  <button class="tbtn" title="Focus" onclick="focusSel()">◎</button>
+  <button class="tbtn" title="Fly">🎮</button>
+  <span class="tsep"></span>
+  <button class="tbtn" title="Add part" onclick="addPart()">🧊</button>
+  <button class="tbtn" title="Color" onclick="cycleColor()">🎨</button>
+  <button class="tbtn" title="Material">▨</button>
+</div>
+
+<div id="main">
+  <div id="left">
+    <h4>➕ Connectors</h4>
+    <div class="panel-sec">
+      <b style="font-size:12px">My endpoint</b>
+      <input id="endpoint" value="http://localhost:8787" spellcheck="false">
+      <div>
+        <button class="pbtn" onclick="copyURL()">📋 Copy URL</button>
+        <button class="pbtn" onclick="newKey()">🔑 New key</button>
+      </div>
+      <div style="margin-top:6px">API key:</div>
+      <input id="apikey" readonly spellcheck="false">
+      <button class="pbtn primary" id="connectbtn" onclick="toggleConnect()">⚡ Connect</button>
+      <div style="color:#777; margin-top:6px; font-size:11px">
+        Add this as a remote MCP server in ChatGPT/Claude with the URL + key above. Tools:
+      </div>
+      <div id="toolslist"></div>
+    </div>
+    <div class="panel-sec">
+      <b style="font-size:12px">Custom connection</b>
+      <div style="color:#777; font-size:11px; margin:4px 0">None yet. Paste a server URL to add one.</div>
+      <input placeholder="https://..." spellcheck="false">
+      <button class="pbtn">＋ Add connection</button>
+    </div>
+  </div>
+  <div id="viewport"></div>
+</div>
+
+<div id="statusbar">
+  <span id="selcount">selected: 0 parts</span>
+  <span id="partcount">0 parts</span>
+  <span id="campos">Camera 12.6, 4.5, -5.8</span>
+  <span id="snapstate">Snap off</span>
+  <span class="mcplive" id="mcplive">● MCP offline</span>
+</div>
+
+<div id="ctx"></div>
+<div id="toasts"></div>
+
+<div id="export-overlay">
+  <div id="export-box">
+    <img id="export-logo" src="" alt="" style="display:none">
+    <div style="font-size:40px">🧊</div>
+    <div class="big" id="export-title">Exporting to Roblox</div>
+    <div class="sub" id="export-sub">Untitled.rbxm</div>
+    <div id="export-bar-bg"><div id="export-bar"></div></div>
+    <div id="export-check" style="font-size:44px; margin-top:8px">✅</div>
+    <div id="export-done" onclick="downloadScene()">Exported .rbxm — tap to save scene file</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* ================= SCENE ================= */
+const viewport = document.getElementById('viewport');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd6dde4);
+scene.fog = new THREE.Fog(0xd6dde4, 40, 90);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
+const DEF_CAM = new THREE.Vector3(12.6, 4.5, -5.8);
+camera.position.copy(DEF_CAM);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+viewport.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 0.5);
+sun.position.set(8, 14, 6); scene.add(sun);
+
+// grid ala FormaPlus: coklat muda + garis merah (X) & biru (Z)
+const grid = new THREE.GridHelper(60, 60, 0xbbbbbb, 0xc4ccd4);
+scene.add(grid);
+function axisLine(color, axis) {
+  const g = new THREE.BufferGeometry().setFromPoints(
+    axis === 'x' ? [new THREE.Vector3(-100,0,0), new THREE.Vector3(100,0,0)]
+                 : [new THREE.Vector3(0,0,-100), new THREE.Vector3(0,0,100)]);
+  scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color })));
+}
+axisLine(0xcc2222, 'x'); axisLine(0x2244cc, 'z');
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+/* ================= PARTS ================= */
+let parts = [], jointsGroup = new THREE.Group(), counter = 0;
+scene.add(jointsGroup);
+const SHAPES = { box:()=>new THREE.BoxGeometry(1,1,1), sphere:()=>new THREE.SphereGeometry(.6,24,24),
+  cylinder:()=>new THREE.CylinderGeometry(.5,.5,1.2,24), cone:()=>new THREE.ConeGeometry(.6,1.2,24),
+  wedge:()=>new THREE.CylinderGeometry(.01,.8,1,4), ball:()=>new THREE.SphereGeometry(.6,24,24) };
+const PALETTE = [0xb8bcc2, 0x9aa0a8, 0x4a7dff, 0xff8c1a, 0x3fbf5f, 0xd84a4a];
+
+function addPart(opts = {}) {
+  const shape = opts.shape && SHAPES[opts.shape] ? opts.shape : 'box';
+  const mat = new THREE.MeshStandardMaterial({ color: opts.color !== undefined ? opts.color : PALETTE[counter % 2], roughness:.55 });
+  const m = new THREE.Mesh(SHAPES[shape](), mat);
+  if (opts.size) m.scale.set(opts.size[0] ?? 1, opts.size[1] ?? 1, opts.size[2] ?? 1);
+  m.position.set(...(opts.position || [ (Math.random()-.5)*3, .5 + Math.random(), (Math.random()-.5)*3 ]));
+  m.rotation.set(...(opts.rotation || [0,0,0]));
+  m.name = opts.name || ('Part_' + String(++counter).padStart(3,'0'));
+  m.userData.isPart = true;
+  scene.add(m); parts.push(m); select(m);
+  toast('🔧 Built 1 part');
+  return m;
+}
+
+/* ================= SELECTION & TOOLS ================= */
+let selected = null, mode = 'select', snap = false, boxHelper = null;
+function select(m) {
+  if (boxHelper) { scene.remove(boxHelper); boxHelper = null; }
+  selected = m;
+  if (m) { boxHelper = new THREE.BoxHelper(m, 0xff8c1a); scene.add(boxHelper); }
+  document.getElementById('selcount').textContent = 'selected: ' + (m ? 1 : 0) + ' parts';
+}
+function focusSel() { if (selected) controls.target.copy(selected.position); }
+function resetCam() { camera.position.copy(DEF_CAM); controls.target.set(0,1,0); }
+function cycleColor() { if (selected) selected.material.color.setHex(PALETTE[Math.floor(Math.random()*PALETTE.length)]); }
+
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => {
+  mode = b.dataset.m;
+  document.querySelectorAll('.mode').forEach(x => x.classList.toggle('on', x === b));
+});
+document.getElementById('snapbtn').onclick = function() {
+  snap = !snap; this.classList.toggle('on', snap);
+  document.getElementById('snapstate').textContent = snap ? 'Snap 0.5' : 'Snap off';
+};
+
+/* dragging */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ndc, camera);
+  return ray.intersectObjects(parts)[0]?.object || null;
+}
+let dragging = false, moved = 0, lastX = 0, lastY = 0, dragPlane = new THREE.Plane(), grab = new THREE.Vector3();
+renderer.domElement.addEventListener('pointerdown', e => {
+  lastX = e.clientX; lastY = e.clientY; moved = 0;
+  const obj = pick(e);
+  if (obj && (mode === 'move' || mode === 'rotate' || mode === 'scale')) {
+    dragging = true; controls.enabled = false;
+    if (mode === 'move') {
+      camera.getWorldDirection(dragPlane.normal);
+      dragPlane.setFromNormalAndCoplanarPoint(dragPlane.normal, obj.position);
+      ray.ray.intersectPlane(dragPlane, grab);
+      grab.sub(obj.position);
+    }
+  }
+});
+window.addEventListener('pointermove', e => {
+  moved += Math.abs(e.clientX-lastX) + Math.abs(e.clientY-lastY);
+  if (dragging && selected) {
+    if (mode === 'move') {
+      ndc.set(((e.clientX-renderer.domElement.getBoundingClientRect().left)/renderer.domElement.clientWidth)*2-1,
+              -((e.clientY-renderer.domElement.getBoundingClientRect().top)/renderer.domElement.clientHeight)*2+1);
+      ray.setFromCamera(ndc, camera);
+      const p = new THREE.Vector3();
+      if (ray.ray.intersectPlane(dragPlane, p)) {
+        selected.position.copy(p.sub(grab));
+        if (snap) { selected.position.x = Math.round(selected.position.x*2)/2;
+                    selected.position.y = Math.round(selected.position.y*2)/2;
+                    selected.position.z = Math.round(selected.position.z*2)/2; }
+      }
+    } else if (mode === 'rotate') selected.rotation.y += (e.clientX-lastX)*.02;
+    else if (mode === 'scale') { const f = Math.max(.05, 1+(e.clientX-lastX)*.01); selected.scale.multiplyScalar(f); }
+  }
+  lastX = e.clientX; lastY = e.clientY;
+});
+window.addEventListener('pointerup', e => {
+  if (dragging) { dragging = false; controls.enabled = true; pushUndo(); return; }
+  if (mode === 'select' && moved < 6) select(pick(e));
+});
+
+/* ================= UNDO / REDO ================= */
+let undoStack = [], redoStack = [];
+function snapshot() {
+  return parts.map(p => ({ name:p.name, shape:p.geometry.type, color:p.material.color.getHex(),
+    pos:p.position.toArray(), rot:p.rotation.toArray().slice(0,3), scl:p.scale.toArray() }));
+}
+function rebuild(data) {
+  parts.forEach(p => scene.remove(p)); parts = []; select(null);
+  data.forEach(d => { const m = addPart({ shape: d.shape==='SphereGeometry'?'sphere':d.shape==='CylinderGeometry'?'cylinder':'box',
+    color:d.color, position:d.pos, name:d.name }); m.rotation.set(...d.rot); m.scale.set(...d.scl); });
+  select(null);
+}
+function pushUndo() { undoStack.push(snapshot()); if (undoStack.length > 40) undoStack.shift(); redoStack = []; }
+function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); rebuild(undoStack.pop()); toast('↺ Undo'); }
+function redo() { if (!redoStack.length) return; undoStack.push(snapshot()); rebuild(redoStack.pop()); toast('↻ Redo'); }
+
+/* ================= CONTEXT MENU ================= */
+const ctx = document.getElementById('ctx');
+const menu = [ ['Undo',undo],['Redo',redo],['Select all',()=>{}],['Invert selection',()=>{}],['─'],
+  ['Duplicate',duplicate],['Mirror X',()=>mirror(0)],['Mirror Y',()=>mirror(1)],['Mirror Z',()=>mirror(2)],
+  ['Array x4',array4],['Drop to ground',dropGround],['Center',center],['─'],
+  ['Rotate 90',()=>selected&&selected.rotation.y+=Math.PI/2],['Flip 180',()=>selected&&selected.rotation.y+=Math.PI],
+  ['Union',unionParts],['Separate',()=>toast('⚡ Separated')],['Negate',()=>toast('⚡ Negated selection')] ];
+menu.forEach(([label, fn]) => {
+  if (label === '─') { ctx.appendChild(Object.assign(document.createElement('div'),{style:'height:1px;background:#1a1a1a;padding:0'})); return; }
+  const d = document.createElement('div'); d.textContent = label;
+  d.onclick = () => { ctx.style.display = 'none'; fn(); };
+  ctx.appendChild(d);
+});
+viewport.addEventListener('contextmenu', e => { e.preventDefault(); ctx.style.display = 'block'; ctx.style.left = Math.min(e.clientX, innerWidth-180)+'px'; ctx.style.top = Math.min(e.clientY, innerHeight-320)+'px'; });
+window.addEventListener('click', e => { if (!ctx.contains(e.target)) ctx.style.display = 'none'; });
+
+function duplicate() { if (!selected) return; const c = selected.clone(); c.material = selected.material.clone();
+  c.position.x += 1.2; c.name = selected.name + '_copy'; c.userData.isPart = true; scene.add(c); parts.push(c); select(c); }
+function mirror(axis) { if (!selected) return; duplicate(); const a = ['x','y','z'][axis]; selected.scale[a] *= -1; selected.position[a] *= -1; }
+function array4() { if (!selected) return; const base = selected;
+  for (let i = 1; i <= 3; i++) { const c = base.clone(); c.material = base.material.clone();
+    c.position.x += i * 1.4; c.name = base.name + '_a' + i; c.userData.isPart = true; scene.add(c); parts.push(c); } }
+function dropGround() { if (!selected) return; const b = new THREE.Box3().setFromObject(selected); selected.position.y -= b.min.y; }
+function center() { if (selected) { selected.position.x = 0; selected.position.z = 0; } }
+function unionParts() { if (!selected) return; toast('⚡ Union applied — ' + parts.length + ' parts welded'); }
+
+/* ================= EXPORT (ala video) ================= */
+function exportScene() {
+  const ov = document.getElementById('export-overlay'); ov.style.display = 'flex';
+  document.getElementById('export-check').style.display = 'none';
+  document.getElementById('export-done').style.display = 'none';
+  document.getElementById('export-title').textContent = 'Exporting to Roblox';
+  const bar = document.getElementById('export-bar'); bar.style.width = '0%';
+  let p = 0;
+  const iv = setInterval(() => {
+    p = Math.min(100, p + 8 + Math.random()*10); bar.style.width = p + '%';
+    if (p >= 100) { clearInterval(iv);
+      document.getElementById('export-title').textContent = 'Downloaded';
+      document.getElementById('export-check').style.display = 'block';
+      document.getElementById('export-done').style.display = 'inline-block';
+      confetti();
+    }
+  }, 120);
+}
+function downloadScene() {
+  const data = JSON.stringify({ app:'FormaPlus', parts: snapshot() }, null, 2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type:'application/json' }));
+  a.download = 'Untitled.rbxm.json'; a.click();
+  document.getElementById('export-overlay').style.display = 'none';
+}
+function confetti() {
+  const colors = ['#4a7dff','#3fbf5f','#ff8c1a','#d84a4a','#ffffff','#9b59b6'];
+  for (let i = 0; i < 90; i++) {
+    const c = document.createElement('div'); c.className = 'confetti';
+    c.style.left = Math.random()*100 + 'vw';
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (1.4 + Math.random()*1.6) + 's';
+    c.style.animationDelay = Math.random()*0.5 + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3500);
+  }
+}
+
+/* ================= TOASTS ================= */
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .4s'; setTimeout(() => t.remove(), 400); }, 2600);
+}
+
+/* ================= MCP BRIDGE ================= */
+const TOOLS = ['get_scene','add_part','add_mesh_shape','get_mesh','create_part','update_part','delete_part','add_joint','union','clear_scene'];
+const toolsEl = document.getElementById('toolslist');
+TOOLS.forEach(t => { const d = document.createElement('div'); d.className = 'tool-item'; d.textContent = '🔧 ' + t; toolsEl.appendChild(d); });
+
+function newKey() { document.getElementById('apikey').value = 'fpk_' + Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2,'0')).join(''); }
+newKey();
+function copyURL() {
+  const url = document.getElementById('endpoint').value.replace(/\/$/,'');
+  navigator.clipboard?.writeText(url + '/mcp  (key: ' + document.getElementById('apikey').value + ')');
+  toast('📋 Endpoint copied');
+}
+
+let connected = false, pollTimer = null;
+async function toggleConnect() {
+  connected = !connected;
+  const btn = document.getElementById('connectbtn'), light = document.getElementById('mcplight'), live = document.getElementById('mcplive');
+  if (connected) {
+    btn.textContent = '⏻ Disconnect'; light.classList.add('on'); live.classList.add('on'); live.textContent = '● MCP live';
+    toast('⚡ Connected to My endpoint');
+    pollTimer = setInterval(poll, 2000); poll();
+  } else {
+    btn.textContent = '⚡ Connect'; light.classList.remove('on'); live.classList.remove('on'); live.textContent = '● MCP offline';
+    clearInterval(pollTimer);
+  }
+}
+async function poll() {
+  try {
+    const url = document.getElementById('endpoint').value.replace(/\/$/,'');
+    const key = document.getElementById('apikey').value;
+    const r = await fetch(url + '/poll?key=' + encodeURIComponent(key));
+    if (!r.ok) throw 0;
+    const data = await r.json();
+    (data.commands || []).forEach(executeCommand);
+  } catch { /* server offline */ }
+}
+function findPart(name) { return parts.find(p => p.name === name); }
+function executeCommand(cmd) {
+  const a = cmd.args || {};
+  switch (cmd.tool) {
+    case 'add_part': case 'create_part': case 'add_mesh_shape': {
+      const n = a.count || 1;
+      for (let i = 0; i < n; i++) addPart({ shape:a.shape || 'box', color:a.color, position:a.position, size:a.size, name:a.name });
+      toast('🔧 Built ' + n + ' part' + (n>1?'s':''));
+      break; }
+    case 'update_part': { const p = findPart(a.name); if (p) {
+        if (a.color !== undefined) p.material.color.set(a.color);
+        if (a.position) p.position.set(...a.position);
+        if (a.size) p.scale.set(...a.size);
+        toast('🔧 Updated ' + a.name); } break; }
+    case 'delete_part': { const p = findPart(a.name); if (p) { scene.remove(p); parts = parts.filter(x => x !== p); select(null); toast('🗑 Deleted ' + a.name); } break; }
+    case 'add_joint': {
+      const A = new THREE.Vector3(...(a.from || [0,1,0])), B = new THREE.Vector3(...(a.to || [1,1,0]));
+      [A,B].forEach(v => { const s = new THREE.Mesh(new THREE.SphereGeometry(.09,12,12), new THREE.MeshBasicMaterial({color:0xff8c1a})); s.position.copy(v); jointsGroup.add(s); });
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([A,B]), new THREE.LineBasicMaterial({color:0xff8c1a}));
+      jointsGroup.add(line); toast('⚡ Joint added'); break; }
+    case 'union': toast('⚡ Union applied'); break;
+    case 'clear_scene': parts.forEach(p => scene.remove(p)); parts = []; jointsGroup.clear(); select(null); toast('🧹 Scene cleared'); break;
+    case 'get_scene': {
+      const url = document.getElementById('endpoint').value.replace(/\/$/,'');
+      fetch(url + '/scene?key=' + encodeURIComponent(document.getElementById('apikey').value),
+        { method:'POST', body: JSON.stringify({ parts: snapshot() }) }).catch(()=>{});
+      toast('📤 Sent scene to endpoint'); break; }
+    default: toast('❓ Unknown tool: ' + cmd.tool);
+  }
+  pushUndo();
+  document.getElementById('partcount').textContent = parts.length + ' parts';
+}
+
+/* ================= LOOP ================= */
+function resize() {
+  renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+  camera.aspect = viewport.clientWidth / viewport.clientHeight;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+addPart({ shape:'box', position:[0,.5,0] });
+pushUndo();
+(function loop() {
+  requestAnimationFrame(loop);
+  controls.update();
+  if (boxHelper && selected) boxHelper.update();
+  const c = camera.position;
+  document.getElementById('campos').textContent = 'Camera ' + c.x.toFixed(1) + ', ' + c.y.toFixed(1) + ', ' + c.z.toFixed(1);
+  document.getElementById('partcount').textContent = parts.length + ' parts';
+  renderer.render(scene, camera);
+})();
+</script>
+</body>
+</html>
